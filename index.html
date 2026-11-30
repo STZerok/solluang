@@ -340,6 +340,9 @@
   .formulario .boton { width: 100%; }
   .estado { font-size: 1rem; color: var(--violeta); }
   .estado:empty { display: none; }
+  .estado.es-error { color: #a3263f; }
+  .boton:disabled { opacity: .65; cursor: wait; transform: none; }
+  .trampa { display: none; }
 
   /* Pie */
   .pie { background: var(--noche); color: var(--luz-suave); padding-block: 3rem 2rem; }
@@ -692,7 +695,9 @@
           <textarea id="mensaje" name="mensaje" rows="3" placeholder="Contanos lo que quieras antes de la sesión"></textarea>
         </div>
 
-        <button class="boton boton-oro" type="submit">Enviar solicitud</button>
+        <input class="trampa" type="checkbox" name="botcheck" tabindex="-1" autocomplete="off" aria-hidden="true">
+
+        <button class="boton boton-oro" id="enviar" type="submit">Enviar solicitud</button>
         <p class="estado" id="estado" role="status"></p>
       </form>
     </div>
@@ -719,9 +724,19 @@
 
 <script>
   (function () {
+    // Clave de Web3Forms: se genera en web3forms.com con el correo que recibe las solicitudes.
+    // Para cambiar el correo destino, generá una clave nueva con ese correo y reemplazala acá.
+    var WEB3FORMS_CLAVE = 'PEGAR_CLAVE_DE_WEB3FORMS';
+    var TELEFONO = '2254 423700';
+
     var form = document.getElementById('solicitud');
     var estado = document.getElementById('estado');
-    var CORREO = 'contacto@solluang.com';
+    var boton = document.getElementById('enviar');
+
+    function mostrar(texto, esError) {
+      estado.textContent = texto;
+      estado.classList.toggle('es-error', !!esError);
+    }
 
     document.querySelectorAll('[data-consulta="turno"]').forEach(function (enlace) {
       enlace.addEventListener('click', function () {
@@ -731,26 +746,52 @@
 
     form.addEventListener('submit', function (evento) {
       evento.preventDefault();
-      estado.textContent = '';
+      mostrar('');
       if (!form.reportValidity()) return;
 
+      if (WEB3FORMS_CLAVE.indexOf('PEGAR_') === 0) {
+        mostrar('El formulario todavía no está habilitado. Mientras tanto, llamanos al ' + TELEFONO + '.', true);
+        return;
+      }
+
       var datos = new FormData(form);
-      var asunto = datos.get('consulta') + ': ' + datos.get('interes');
-      var cuerpo = [
-        'Consulta: ' + datos.get('consulta'),
-        'Nombre: ' + datos.get('nombre'),
-        'Email: ' + datos.get('email'),
-        'Interés: ' + datos.get('interes'),
-        'Modalidad: ' + datos.get('modalidad'),
-        '',
-        datos.get('mensaje')
-      ].join('\r\n');
+      var envio = {
+        access_key: WEB3FORMS_CLAVE,
+        subject: datos.get('consulta') + ': ' + datos.get('interes') + ' (' + datos.get('nombre') + ')',
+        from_name: 'Sitio web Solluang',
+        name: datos.get('nombre'),
+        email: datos.get('email'),
+        consulta: datos.get('consulta'),
+        interes: datos.get('interes'),
+        modalidad: datos.get('modalidad'),
+        message: datos.get('mensaje') || '(sin mensaje)',
+        botcheck: datos.get('botcheck') ? true : ''
+      };
 
-      window.location.href = 'mailto:' + CORREO +
-        '?subject=' + encodeURIComponent(asunto) +
-        '&body=' + encodeURIComponent(cuerpo);
+      boton.disabled = true;
+      boton.textContent = 'Enviando…';
 
-      estado.textContent = 'Preparamos tu solicitud en tu programa de correo. Falta que la envíes desde ahí. Si no se abrió, escribinos a ' + CORREO + '.';
+      fetch('https://api.web3forms.com/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify(envio)
+      })
+        .then(function (respuesta) {
+          return respuesta.json().catch(function () { return {}; }).then(function (json) {
+            if (!respuesta.ok || !json.success) throw new Error(json.message || 'HTTP ' + respuesta.status);
+          });
+        })
+        .then(function () {
+          form.reset();
+          mostrar('Recibimos tu solicitud. Te vamos a responder por correo para coordinar día y horario.');
+        })
+        .catch(function () {
+          mostrar('No pudimos enviar tu solicitud. Revisá tu conexión e intentá de nuevo, o llamanos al ' + TELEFONO + '.', true);
+        })
+        .then(function () {
+          boton.disabled = false;
+          boton.textContent = 'Enviar solicitud';
+        });
     });
   })();
 </script>
