@@ -22,7 +22,7 @@
   "name": "Solluang",
   "description": "Centro de Terapias Complementarias",
   "telephone": "+54 2254 423700",
-  "email": "contacto@solluang.com",
+  "email": "solluz_lili@hotmail.com.ar",
   "address": { "@type": "PostalAddress", "addressLocality": "Ostende", "addressRegion": "Buenos Aires", "addressCountry": "AR" }
 }
 </script>
@@ -321,6 +321,7 @@
   .grupo { display: grid; gap: .5rem; margin: 0; padding: 0; border: 0; min-width: 0; }
   .grupo legend { padding: 0; margin-bottom: .5rem; }
   .opciones { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+  .opciones-tres { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .opcion { position: relative; display: block; }
   .opcion input { position: absolute; inset: 0; opacity: 0; cursor: pointer; margin: 0; width: 100%; height: 100%; }
   .opcion span {
@@ -376,7 +377,7 @@
     .cartas { grid-template-columns: minmax(0, 1fr); }
     .cartas li:last-child { width: auto; justify-self: stretch; }
     .acciones, .acciones .boton { width: 100%; }
-    .fila { grid-template-columns: minmax(0, 1fr); }
+    .fila, .opciones-tres { grid-template-columns: minmax(0, 1fr); }
     .pilar { grid-template-columns: minmax(0, 1fr); }
     .mesa-rejilla { grid-template-columns: minmax(0, 1fr); }
     .foto-redonda { width: 70%; justify-self: center; }
@@ -630,7 +631,7 @@
       <div class="contacto-texto">
         <p class="antetitulo">Turnos y talleres</p>
         <h2 class="titulo" id="titulo-contacto">Convocatoria abierta</h2>
-        <p>Sumate a nuestros talleres y formaciones, con grupos reducidos y acompañamiento personalizado. También podés usar este formulario para reservar un turno individual.</p>
+        <p>Sumate a nuestros talleres y formaciones, con grupos reducidos y acompañamiento personalizado. También podés usar este formulario para reservar un turno individual o, si sos tarotista o terapeuta, para proponernos sumarte al equipo.</p>
         <ol class="pasos">
           <li><span>Elegí la terapia o el taller que te interesa.</span></li>
           <li><span>Contanos si preferís la modalidad presencial u online.</span></li>
@@ -643,9 +644,10 @@
 
         <fieldset class="grupo">
           <legend>¿Qué querés hacer?</legend>
-          <div class="opciones">
+          <div class="opciones opciones-tres">
             <label class="opcion"><input type="radio" name="consulta" id="consulta-turno" value="Reservar un turno" checked><span>Reservar un turno</span></label>
             <label class="opcion"><input type="radio" name="consulta" id="consulta-taller" value="Inscribirme a un taller"><span>Inscribirme a un taller</span></label>
+            <label class="opcion"><input type="radio" name="consulta" id="consulta-profesional" value="Sumarme como tarotista o terapeuta"><span>Sumarme como tarotista o terapeuta</span></label>
           </div>
         </fieldset>
 
@@ -661,7 +663,7 @@
         </div>
 
         <div class="campo">
-          <label for="interes">Terapia o taller de interés</label>
+          <label for="interes" id="interes-etiqueta">Terapia o taller de interés</label>
           <select id="interes" name="interes" required>
             <option value="">Seleccioná una opción</option>
             <optgroup label="Terapias">
@@ -691,7 +693,7 @@
         </fieldset>
 
         <div class="campo">
-          <label for="mensaje">Mensaje <span class="opcional">(opcional)</span></label>
+          <label for="mensaje"><span id="mensaje-etiqueta">Mensaje</span> <span class="opcional">(opcional)</span></label>
           <textarea id="mensaje" name="mensaje" rows="3" placeholder="Contanos lo que quieras antes de la sesión"></textarea>
         </div>
 
@@ -715,7 +717,7 @@
       <address>
         <span>Ostende, Buenos Aires</span>
         <span>Tel: <a href="tel:+542254423700">2254 423700</a></span>
-        <a href="mailto:contacto@solluang.com">contacto@solluang.com</a>
+        <a href="mailto:solluz_lili@hotmail.com.ar">solluz_lili@hotmail.com.ar</a>
       </address>
     </div>
     <p class="derechos">© 2026 Solluang. Todos los derechos reservados.</p>
@@ -738,9 +740,27 @@
       estado.classList.toggle('es-error', !!esError);
     }
 
+    function esProfesional() {
+      return document.getElementById('consulta-profesional').checked;
+    }
+
+    function actualizarTextos() {
+      var pro = esProfesional();
+      document.getElementById('interes-etiqueta').textContent = pro ? 'Tu especialidad principal' : 'Terapia o taller de interés';
+      document.getElementById('mensaje-etiqueta').textContent = pro ? 'Tu formación y experiencia' : 'Mensaje';
+      document.getElementById('mensaje').placeholder = pro
+        ? 'Contanos dónde te formaste, hace cuánto trabajás y con qué herramientas'
+        : 'Contanos lo que quieras antes de la sesión';
+    }
+
+    form.querySelectorAll('input[name="consulta"]').forEach(function (opcion) {
+      opcion.addEventListener('change', actualizarTextos);
+    });
+
     document.querySelectorAll('[data-consulta="turno"]').forEach(function (enlace) {
       enlace.addEventListener('click', function () {
         document.getElementById('consulta-turno').checked = true;
+        actualizarTextos();
       });
     });
 
@@ -782,8 +802,12 @@
           });
         })
         .then(function () {
+          var gracias = esProfesional()
+            ? 'Recibimos tu propuesta. Te vamos a escribir por correo para conocerte.'
+            : 'Recibimos tu solicitud. Te vamos a responder por correo para coordinar día y horario.';
           form.reset();
-          mostrar('Recibimos tu solicitud. Te vamos a responder por correo para coordinar día y horario.');
+          actualizarTextos();
+          mostrar(gracias);
         })
         .catch(function () {
           mostrar('No pudimos enviar tu solicitud. Revisá tu conexión e intentá de nuevo, o llamanos al ' + TELEFONO + '.', true);
